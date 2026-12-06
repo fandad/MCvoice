@@ -239,6 +239,13 @@ public final class VoiceRegistry {
                 ? dir.resolve("espeak-ng-data")
                 : null);
         boolean kokoro = KOKORO_DIR_IDS.contains(id) && Files.isRegularFile(dir.resolve("voices.bin"));
+        // 半下载/手动放错目录的模型（只有 onnx + tokens、没有任何文本前端）在列表里看得见但选了不出声，
+        // 所以直接跳过并留一条日志。正常的中文模型至少带 lexicon.txt / dict/ / espeak-ng-data 之一。
+        if (!kokoro && !hasTextFrontend(dir)) {
+            McVoiceConstants.LOGGER.warn(
+                "跳过不完整的 Sherpa 模型目录（缺少 lexicon/dict/espeak-ng-data）：{}", dir);
+            return;
+        }
         if (kokoro) {
             addKokoroVoices(voices, dir, modelFile, tokens, dataDir, id);
             return;
@@ -372,5 +379,13 @@ public final class VoiceRegistry {
         } catch (IOException e) {
             return false;
         }
+    }
+
+    /** 目录里是否有可供文本前端使用的东西（词典 / jieba 词典 / espeak 数据 / 备用词表）。 */
+    private static boolean hasTextFrontend(Path dir) {
+        return Files.isRegularFile(dir.resolve("lexicon.txt"))
+            || Files.isRegularFile(dir.resolve("lexicon-zh.txt"))
+            || Files.isDirectory(dir.resolve("dict"))
+            || Files.isDirectory(dir.resolve("espeak-ng-data"));
     }
 }

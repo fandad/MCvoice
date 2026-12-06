@@ -21,12 +21,14 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class TtsManager {
     private static final int MAX_PENDING_SPEECH = 8;
     private static final int MAX_TEXT_CHUNK = 200;
+    /** 少于这么多采样基本等于没声音（几百毫秒的正常语音在 22050Hz 下也有一万以上）。 */
+    private static final int MIN_AUDIBLE_SAMPLES = 400;
 
-    static {
-        // 尽早把 sherpa 的原生 onnxruntime 抢到手：piper 与 sherpa 各带一份同名 onnxruntime.dll，
-        // piper 先加载会让 sherpa 的原生调用读空指针、整个 JVM 直接死（详见 NativeAudioLibs）。
-        NativeAudioLibs.preloadSherpa();
-    }
+    // 注意：原生库的抢占（NativeAudioLibs.preloadSherpa）**故意不放在这里**。
+    // 类初始化可能发生在渲染线程上（命令注册/界面构建都会碰到本类），而预载要解包并加载
+    // 约 22 MB 的原生 DLL，放在类初始化里会让启动瞬间在渲染线程上卡一下。
+    // 现在只在 ensureEngine() 开头调用 —— 那里是引擎构造的唯一入口，且跑在 MCVoice-TTS 线程上，
+    // 顺序依然得到保证（预载一定先于任何 Piper/Sherpa 引擎构造）。详见 NativeAudioLibs。
 
     private static final Queue<short[]> SVC_QUEUE = new ArrayDeque<>();
     private static final AtomicBoolean SPEAKING = new AtomicBoolean(false);
@@ -91,6 +93,15 @@ public final class TtsManager {
                 short[] pcm = engine.synthesize(part);
                 if (RUN_ID.get() != runId) {
                     return;
+                }
+                if (pcm == null || pcm.length < MIN_AUDIBLE_SAMPLES) {
+                    // 以前这里静默继续，用户只会觉得"选了这个声线没用"。
+                    McVoiceConstants.LOGGER.warn(
+                        "声线 {} 只生成了 {} 个采样（近乎静音）：可能是模型文件不完整，或这条声线不适合该语言文字",
+                        activeVoiceId(), pcm == null ? 0 : pcm.length);
+                    if (pcm == null) {
+                        continue;
+                    }
                 }
                 play(pcm);
             }
@@ -200,6 +211,12 @@ public final class TtsManager {
         if (requested == null) {
             List<Voice> voices = VoiceRegistry.listVoices();
             requested = voices.isEmpty() ? null : voices.get(0);
+            if (requested != null) {
+                // 不再静默换声线：至少留一条日志，说明"你选的那条为什么没生效"。
+                McVoiceConstants.LOGGER.warn(
+                    "配置里选择的声线 {} 在本实例中不存在（模型未下载 / 被移动 / 已删除），本次临时改用 {}",
+                    ModConfig.get().selectedVoice, requested.getId());
+            }
         }
         if (requested == null) {
             throw new IllegalStateException("No available voice engine");
@@ -254,6 +271,16 @@ public final class TtsManager {
             } else {
                 try {
                     deviceSink = AudioOutputs.Sink.open(deviceName, ModConfig.get().audioOutVolume);
+                    String actualDevice = deviceSink.getDeviceName();
+                    if (actualDevice != null && !actualDevice.equals(ModConfig.get().audioOutDevice)) {
+                        // 系统重排端点后名字会变（例如 "2- " 前缀消失）。把纠正后的名字写回配置，
+                        // 下次就回到精确匹配，不用每次朗读都走容错路径。
+                        McVoiceConstants.LOGGER.info(
+                            "音频输出设备名已同步为系统当前名字：{}（原配置为 {}）",
+                            actualDevice, ModConfig.get().audioOutDevice);
+                        ModConfig.get().audioOutDevice = actualDevice;
+                        ModConfig.save();
+                    }
                 } catch (Exception e) {
                     McVoiceConstants.LOGGER.warn("无法打开音频输出设备 {}，本次按原方式播放", deviceName, e);
                 }
@@ -360,6 +387,12 @@ public final class TtsManager {
                     "SVC 播放队列溢出丢帧 {} 帧（这一路是别人听你说话，丢帧会让对方听到断裂）", svcDropped);
             }
         }
+    }
+
+    /** 当前真正在用的声线 id（仅用于日志：排查"选的那条没生效"）。 */
+    private static String activeVoiceId() {
+        Voice voice = activeVoice;
+        return voice == null ? "(未知)" : voice.getId();
     }
 
     private static synchronized void closeEngine() {

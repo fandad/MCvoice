@@ -10,7 +10,7 @@ import su.plo.voice.api.server.PlasmoVoiceServer;
     id = "mcvoice",
     name = "MCvoice",
     scope = AddonLoaderScope.ANY_SERVER,
-    version = "0.2.7",
+    version = "0.2.9",
     authors = {"MCvoice"},
     dependencies = {}
 )

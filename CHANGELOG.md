@@ -1,5 +1,43 @@
 # MCvoice 更新说明 / Changelog
 
+## 0.2.9
+
+English:
+
+- Fixed: every Sherpa voice (all Sherpa models, Kokoro included) produced no sound when the game folder path contained non-ASCII characters, for example an instance named with Chinese characters. sherpa-onnx opens its companion files through narrow ANSI paths on Windows, so `rule_fsts` could not be opened and creating the engine threw an exception; with Kokoro it was worse - the `espeak-ng-data` directory could not be opened and the whole process exited (no hs_err file, nothing Java could catch). The mod now mirrors the model folder into an ASCII temporary directory before creating the engine, the same approach Piper already used, so models keep working from Chinese folder names. Verified with the 1.21.1 build in an instance called 哈比快车谋杀案: all 10 Sherpa voices that previously failed now synthesise audio.
+- Fixed: English-only Windows system voices (for example "Microsoft Zira Desktop - English (United States)") were listed in the voice picker, and picking one for Chinese text returned 5 samples of silence. Only system voices whose SAPI language is Chinese are listed now, and their label says plainly that they need no download.
+- Fixed: half-downloaded model folders (an onnx file plus tokens, but no lexicon, dict or espeak data) were listed even though they cannot speak; such folders are skipped and the reason is written to the log.
+- Diagnostics: the log now prints the actual voice id whenever a near-silent result is produced, and when the configured voice no longer exists (model deleted or moved) it names the fallback voice instead of switching silently.
+- Fixed: a selected external output device could suddenly stop opening after Windows re-enumerated the audio endpoints. Windows adds an ordinal to duplicate endpoint names (`CABLE In 16 Ch (2- VB-Audio Virtual Cable)`) and drops it again once the duplicate instance is gone (`CABLE In 16ch (VB-Audio Virtual Cable)`); the mod compared names exactly, so the stored name stopped matching and every spoken line silently fell back to in-game playback with "cannot open the audio output device". Lookup now falls back to a normalized comparison (ordinal prefix, case and whitespace ignored), then to the only virtual cable when exactly one is present, and the corrected name is written back to the config. Measured on this machine: the stale name resolves to and opens the current device (6/6 checks pass), while a non-existent non-virtual device name still fails instead of silently picking a different device.
+- All four builds (26.x, 1.21.11, 1.21.8, 1.21.1) are updated to 0.2.9.
+
+中文：
+
+- 修复：当游戏目录路径里含非 ASCII 字符（例如实例名是中文）时，**所有 Sherpa 声线**（含 Kokoro）都发不出声音。sherpa-onnx 在 Windows 上用窄字符（ANSI）路径打开附属文件，于是 `rule_fsts` 打不开、构造引擎时抛异常；Kokoro 更严重 —— `espeak-ng-data` 目录打不开，espeak 回退到 `/usr/share/espeak-ng-data` 后**整个进程直接退出**（没有 hs_err、Java 层拦不住）。现在构造引擎前会把模型目录镜像到纯 ASCII 的临时目录（`<临时目录>/mcvoice-models/sherpa/…`），和 Piper 一直用的做法一样，所以模型放在中文目录下也能正常出声。用 1.21.1 的构建在名为 `哈比快车谋杀案` 的实例里实测：原本全部失败的 10 条 Sherpa 声线现在都能合成出音频。
+- 修复：声线选择界面里会列出**英文的 Windows 系统声线**（例如 "Microsoft Zira Desktop - English (United States)"），选它读中文只会得到 5 个采样的静音。现在只列出 SAPI 语言为中文的系统声线，并且标注里直接写明"无需下载"。
+- 修复：半下载的模型目录（只有 onnx + tokens，缺 lexicon / dict / espeak-ng-data）以前也会列出来、但选中后不能发声；现在这类目录会被跳过，并在日志里写明原因。
+- 诊断改进：日志会明确说出"是哪条声线没出声"（合成结果近乎静音时打印真实声线 id）；如果配置里选中的声线在本实例已不存在（模型被删/被移走），会写明临时改用哪一条，不再静默切换。
+- 修复：Windows 重新枚举音频端点后，已选的外部输出设备会突然打不开。Windows 会给同名端点加序号（`CABLE In 16 Ch (2- VB-Audio Virtual Cable)`），重复实例消失后又把序号去掉（`CABLE In 16ch (VB-Audio Virtual Cable)`）；模组原来按名字精确匹配，配置里存的旧名字对不上，于是每次朗读都悄悄回退成游戏内播放并报"无法打开音频输出设备"。现在匹配分三级：精确 → 归一化（去掉 `2- ` 这类序号、忽略大小写与空格）→ 机器上只有一台虚拟声卡时直接用那台；命中容错后会把纠正后的名字写回配置。本机实测：旧名字能正确解析并打开当前设备（6/6 项通过），而不存在的非虚拟设备名仍然返回失败、不会乱选别的设备。
+- 四个构建（26.x、1.21.11、1.21.8、1.21.1）同步更新到 0.2.9。
+
+## 0.2.8
+
+English:
+
+- Fixed: the two Piper voices (Huayan female and Huayan low) were listed with their raw model id in the voice picker instead of their Chinese name, because the picker looked them up with the full voice id while the name table is keyed by the bare model folder name. The download screen was not affected.
+- Fixed a native crash that killed the whole game process: piper-jni and sherpa-onnx each ship an `onnxruntime.dll` with the same file name, and on Windows whichever one is loaded first wins for the rest of the process. If a Piper voice had been used first, initialising a Sherpa voice crashed inside native code (`EXCEPTION_ACCESS_VIOLATION`, `OfflineTts.newFromFile`) and no Java code could catch it. The mod now claims the Sherpa native library first, so both engines work in the same session, and refuses the dangerous order instead of crashing if that claim fails.
+- Fixed: the Chinese voices of the Kokoro multi-language model produced no sound at all. `VoiceRegistry` lists eight Kokoro voices and `SherpaEngine` implements the Kokoro path, but the engine selection was missing the `KOKORO` case, so it fell through to "unknown engine" and failed silently (present since 0.2.6). Kokoro voices speak normally now.
+- Improved: the built-in speech engines no longer unpack and load their native libraries right after launch. The claim on the Sherpa native library now happens on the speech worker thread when you first make the mod speak, so starting the game is no longer briefly stalled (and players who never use a built-in engine no longer load those libraries at all).
+- All four builds (26.x, 1.21.11, 1.21.8, 1.21.1) are updated to 0.2.8.
+
+中文：
+
+- 修复：Piper 的两条声线（花颜女声 / 花颜低配）在声线选择界面显示成原始模型 id 而不是中文名 —— 选择界面是拿带 `piper:` 前缀的完整 id 去查名字表，而表的键是裸模型目录名；下载页不受影响。
+- 修复一处会把整个游戏进程带走的原生崩溃：piper-jni 与 sherpa-onnx 各自都带一份**同名**的 `onnxruntime.dll`，Windows 只保留先加载的那份。若本会话先用过 Piper 声线，再初始化 Sherpa 声线就会崩在原生代码里（`EXCEPTION_ACCESS_VIOLATION`、`OfflineTts.newFromFile`），Java 层完全拦不住。现在模组会抢先占住 Sherpa 的原生库，两种引擎在同一会话里都能正常用，万一抢不到也会拒绝危险顺序（报错而不是崩进程）。
+- 修复：Kokoro 多语言模型的中文声线选中后完全没有声音。`VoiceRegistry` 会把 8 条 Kokoro 声线列出来、`SherpaEngine` 也实现了 Kokoro 分支，但引擎选择处漏了 `KOKORO` 这一种，导致它落到"未知引擎"分支静默失败（0.2.6 起就存在）。现在 Kokoro 声线可以正常朗读。
+- 优化：内置朗读引擎的原生库不再在启动时解包加载。现在改为你第一次让模组说话时在朗读线程上占位，启动游戏不再因此卡一下（也从不为"根本不用内置引擎"的玩家加载这些库）。
+- 四个构建（26.x、1.21.11、1.21.8、1.21.1）同步更新到 0.2.8。
+
 ## 0.2.7
 
 English:
@@ -14,9 +52,6 @@ English:
 - Fixed: the selected output device was not always the device that actually received the audio (Java Sound resolves global line lookups by provider order); lines are now opened on the selected mixer.
 - Fixed: stuttering speech. The playback loop did its per-frame work and then slept a fixed 20 ms, so every frame took longer than the 20 ms of audio it carried and the audio engine was permanently starved. The loop now paces against an absolute deadline: measured 26.7 ms -> 20.0 ms per frame.
 - Fixed: with "external device only" selected but no device chosen (or the device failing to open) the audio became completely silent; it now falls back to in-game playback and logs the reason.
-- Fixed: the two Piper voices (Huayan female and Huayan low) were listed with their raw model id in the voice picker instead of their Chinese name, because the picker looked them up with the full voice id while the name table is keyed by the bare model folder name. The download screen was not affected.
-- Fixed a native crash that killed the whole game process: piper-jni and sherpa-onnx each ship an `onnxruntime.dll` with the same file name, and on Windows whichever one is loaded first wins for the rest of the process. If a Piper voice had been used first, initialising a Sherpa voice crashed inside native code (`EXCEPTION_ACCESS_VIOLATION`, `OfflineTts.newFromFile`) and no Java code could catch it. The mod now claims the Sherpa native library first, so both engines work in the same session, and refuses the dangerous order instead of crashing if that claim fails. Verified outside the game: the previously 100%-reproducible crash sequence now completes on both JDK 26 and JDK 21.
-- Fixed: the Chinese voices of the Kokoro multi-language model produced no sound at all. `VoiceRegistry` lists eight Kokoro voices and `SherpaEngine` implements the Kokoro path, but the engine selection was missing the `KOKORO` case, so it fell through to "unknown engine" and failed silently (present since 0.2.6). Kokoro voices speak normally now (verified outside the game: 166,682 samples, peak 10686).
 - All four builds (26.x, 1.21.11, 1.21.8, 1.21.1) are updated to 0.2.7.
 
 中文：
@@ -31,9 +66,6 @@ English:
 - 修复：选中的输出设备不一定真的收到声音（Java Sound 的全局取线顺序问题），现在改为在选中的 mixer 上开线。
 - 修复：说话卡顿。播放循环原来是"做完本帧的工作再固定睡 20ms"，每帧实际耗时超过它所承载的 20ms 音频，音频引擎持续欠载，加了 PV 发送或设备写入后必然触发。现在按绝对时间对齐，实测每帧 26.7ms → 20.0ms。
 - 修复：选择"只送外部设备"但没选设备（或设备打不开）时声音会彻底消失；现在会自动回退成游戏内播放，并在日志里写明原因。
-- 修复：Piper 的两条声线（花颜女声 / 花颜低配）在声线选择界面显示成原始模型 id 而不是中文名 —— 选择界面是拿带 `piper:` 前缀的完整 id 去查名字表，而表的键是裸模型目录名；下载页不受影响。
-- 修复一处会把整个游戏进程带走的原生崩溃：piper-jni 与 sherpa-onnx 各自都带一份**同名**的 `onnxruntime.dll`，Windows 只保留先加载的那份。若本会话先用过 Piper 声线，再初始化 Sherpa 声线就会崩在原生代码里（`EXCEPTION_ACCESS_VIOLATION`、`OfflineTts.newFromFile`），Java 层完全拦不住。现在模组会抢先占住 Sherpa 的原生库，两种引擎在同一会话里都能正常用，并且万一抢不到也会拒绝危险顺序（报错而不是崩进程）。已脱离游戏验证：原本 100% 必崩的序列在 JDK 26 与 JDK 21 下都能完整跑通。
-- 修复：Kokoro 多语言模型的中文声线选中后完全没有声音。`VoiceRegistry` 会把 8 条 Kokoro 声线列出来、`SherpaEngine` 也实现了 Kokoro 分支，但引擎选择处漏了 `KOKORO` 这一种，导致它落到"未知引擎"分支静默失败（0.2.6 起就存在）。现在 Kokoro 声线可以正常朗读（已脱离游戏实测：合成 166,682 样本、峰值 10686）。
 - 四个构建（26.x、1.21.11、1.21.8、1.21.1）同步更新到 0.2.7。
 
 ## 0.2.6

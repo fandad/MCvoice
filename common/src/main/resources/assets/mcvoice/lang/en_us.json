@@ -177,7 +177,7 @@
   "voice.mcvoice.kokoro.spk50": "Chinese/English · Kokoro multi-voice · Yunxi (male)",
   "voice.mcvoice.kokoro.spk51": "Chinese/English · Kokoro multi-voice · Yunxia (male)",
   "voice.mcvoice.kokoro.spk52": "Chinese/English · Kokoro multi-voice · Yunyang (male)",
-  "voice.mcvoice.sapi": "System voice · %s",
+  "voice.mcvoice.sapi": "System voice (no download needed) · %s",
   "voice.mcvoice.unknown": "Chinese · %s",
   "download.mcvoice.status.resumable": "An unfinished model download was found; click its button to continue",
   "download.mcvoice.status.prepare": "Preparing download: %s",

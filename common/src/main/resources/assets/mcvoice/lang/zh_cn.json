@@ -177,7 +177,7 @@
   "voice.mcvoice.kokoro.spk50": "中英 · Kokoro 多音色 · 云希（男声）",
   "voice.mcvoice.kokoro.spk51": "中英 · Kokoro 多音色 · 云夏（男声）",
   "voice.mcvoice.kokoro.spk52": "中英 · Kokoro 多音色 · 云扬（男声）",
-  "voice.mcvoice.sapi": "系统声线 · %s",
+  "voice.mcvoice.sapi": "系统声线（无需下载）· %s",
   "voice.mcvoice.unknown": "中文 · %s",
   "download.mcvoice.status.resumable": "检测到上次未完成的模型下载，点击对应按钮可继续",
   "download.mcvoice.status.prepare": "准备下载：%s",

@@ -50,6 +50,10 @@ public final class AudioOutputs {
     public record Device(String name, boolean virtualCable) {
     }
 
+    /** 设备匹配结果：实际要用的 mixer，以及是否走了"容错匹配"（即系统把名字改了）。 */
+    public record Resolved(Mixer.Info info, boolean fuzzy) {
+    }
+
     private AudioOutputs() {
     }
 
@@ -102,13 +106,63 @@ public final class AudioOutputs {
         return false;
     }
 
-    private static Mixer.Info findMixer(String deviceName) {
+    /**
+     * 找到应当使用的输出设备（三级匹配，见 {@link #resolve(String)}）。
+     *
+     * <p>为什么需要容错：Windows 在存在同名端点时会给显示名加 {@code 2- } 这类序号前缀，
+     * 驱动实例重新枚举后前缀又会消失。实测（2026-10-28）：9-20 时能用的
+     * {@code CABLE In 16 Ch (2- VB-Audio Virtual Cable)} 后来变成了
+     * {@code CABLE In 16ch (VB-Audio Virtual Cable)}；配置里存的是旧名字，精确匹配失败，
+     * 表现为"音频输出设备打不开、只剩游戏内播放"。名字的差别只是序号前缀与空白。
+     */
+    static Resolved resolve(String deviceName) {
+        if (deviceName == null || deviceName.isBlank()) {
+            return null;
+        }
+        // 1) 完全相等（正常情况）
         for (Mixer.Info info : AudioSystem.getMixerInfo()) {
             if (deviceName.equals(info.getName()) && supportsPlayback(AudioSystem.getMixer(info))) {
-                return info;
+                return new Resolved(info, false);
             }
         }
+        // 2) 归一化后相等（去掉 "2- " 前缀、忽略大小写与空白）
+        String wanted = normalize(deviceName);
+        Mixer.Info onlyVirtual = null;
+        int virtualCount = 0;
+        for (Mixer.Info info : AudioSystem.getMixerInfo()) {
+            if (!supportsPlayback(AudioSystem.getMixer(info))) {
+                continue;
+            }
+            String name = info.getName();
+            if (normalize(name).equals(wanted)) {
+                return new Resolved(info, true);
+            }
+            if (isVirtualCable(name)) {
+                virtualCount++;
+                onlyVirtual = info;
+            }
+        }
+        // 3) 唯一虚拟声卡兜底：配置里那台看起来是虚拟声卡，且机器上只有一台可播放的虚拟声卡
+        if (isVirtualCable(deviceName) && virtualCount == 1 && onlyVirtual != null) {
+            return new Resolved(onlyVirtual, true);
+        }
         return null;
+    }
+
+    /**
+     * 名字归一化：去掉开头的 {@code 2-} 序号、去掉括号里的 {@code 2- } 序号、去所有空白、转小写。
+     * 例：{@code CABLE In 16 Ch (2- VB-Audio Virtual Cable)} 与
+     * {@code CABLE In 16ch (VB-Audio Virtual Cable)} 归一化后完全相同。
+     */
+    static String normalize(String name) {
+        if (name == null) {
+            return "";
+        }
+        String s = name.trim().toLowerCase(Locale.ROOT);
+        s = s.replaceAll("^\\d+\\s*-\\s*", "");
+        s = s.replaceAll("\\(\\s*\\d+\\s*-\\s*", "(");
+        s = s.replaceAll("\\s+", "");
+        return s;
     }
 
     /**
@@ -120,14 +174,16 @@ public final class AudioOutputs {
         private static final int QUEUE_CAPACITY = 50;
 
         private final SourceDataLine line;
+        private final String deviceName;
         private final float volume;
         private final boolean stereo;
         private final ArrayDeque<short[]> queue = new ArrayDeque<>();
         private final Thread writer;
         private boolean closed;
 
-        private Sink(SourceDataLine line, float volume, boolean stereo) {
+        private Sink(SourceDataLine line, String deviceName, float volume, boolean stereo) {
             this.line = line;
+            this.deviceName = deviceName;
             this.volume = volume;
             this.stereo = stereo;
             this.writer = new Thread(this::pump, "mcvoice-audioout-writer");
@@ -135,14 +191,25 @@ public final class AudioOutputs {
             this.writer.start();
         }
 
+        /** 实际打开的设备名（可能与配置里存的不同：系统改过名字时是纠正后的名字）。 */
+        public String getDeviceName() {
+            return deviceName;
+        }
+
         public static Sink open(String deviceName, float volume) throws Exception {
-            Mixer.Info info = findMixer(deviceName);
-            if (info == null) {
+            Resolved resolved = resolve(deviceName);
+            if (resolved == null) {
                 throw new IllegalStateException("找不到可播放的输出设备: " + deviceName);
+            }
+            String actualName = resolved.info().getName();
+            if (resolved.fuzzy()) {
+                McVoiceConstants.LOGGER.warn(
+                    "音频输出设备名被系统改过（端点重排），本次改用当前名字：{}（配置里是 {}）",
+                    actualName, deviceName);
             }
             // 必须用 mixer.isLineSupported / mixer.getLine 在这个 mixer 上开线：
             // AudioSystem.getLine(...) 按全局 provider 顺序解析，会开到别的设备上（实测会漏到默认扬声器）。
-            Mixer mixer = AudioSystem.getMixer(info);
+            Mixer mixer = AudioSystem.getMixer(resolved.info());
             for (int[] candidate : RATE_CHANNELS) {
                 AudioFormat format = new AudioFormat(candidate[0], 16, candidate[1], true, false);
                 DataLine.Info lineInfo = new DataLine.Info(SourceDataLine.class, format);
@@ -155,13 +222,13 @@ public final class AudioOutputs {
                         * candidate[1] * Short.BYTES;
                     line.open(format, bufferBytes);
                     line.start();
-                    return new Sink(line, volume, candidate[1] == 2);
+                    return new Sink(line, actualName, volume, candidate[1] == 2);
                 } catch (Exception e) {
                     McVoiceConstants.LOGGER.warn(
-                        "打开音频输出设备失败（{}Hz/{}ch）：{}", candidate[0], candidate[1], deviceName, e);
+                        "打开音频输出设备失败（{}Hz/{}ch）：{}", candidate[0], candidate[1], actualName, e);
                 }
             }
-            throw new IllegalStateException("设备不支持 48kHz 输出: " + deviceName);
+            throw new IllegalStateException("设备不支持 48kHz 输出: " + actualName);
         }
 
         /**
