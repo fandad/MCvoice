@@ -1,6 +1,6 @@
 # MC语音
 
-MC语音是面向 Minecraft Fabric 的文字转语音模组，当前提供 26.x、1.21.11、1.21.8、1.21.1 四个 jar。输入文字后，本地生成中文语音，并通过 Simple Voice Chat 或 Plasmo Voice 发给服务器里其他安装了对应语音模组的玩家。
+MC语音是面向 Minecraft Fabric 的文字转语音模组，当前提供 26.x、26.3、1.21.11、1.21.8、1.21.1 五个 jar。输入文字后，本地生成中文语音，并通过 Simple Voice Chat 或 Plasmo Voice 发给服务器里其他安装了对应语音模组的玩家。
 
 本模组基于 FlooferLand 的 Text to Voice 修改，原项目为 [FlooferLand/ttvoice-mod](https://github.com/FlooferLand/ttvoice-mod)，版权归 FlooferLand 所有。本模组遵循 GPLv3 许可证。
 
@@ -155,6 +155,15 @@ https://api.openai.com/v1/audio/speech
 说话时模组需要在内存中缓存当前语音；使用较大本地模型或在服务器里频繁说话时，如果遇到内存不足，建议在启动器中调高游戏分配内存，并可安装匹配游戏版本的内存优化类模组（例如 FerriteCore 等）。这只是建议提示，不是模组前置依赖。
 
 ## 版本历史
+
+### 0.3.0
+
+- 新增**朗读前翻译**：打开后每句话先翻成目标语言再朗读（13 种目标语言，默认英语；源语言自动检测）。聊天里显示的文字不变，只有读出来的内容被翻译。
+- 翻译线路：微软 Bing（免费、无需 key）；百度走官方 API（自己填 appid + 密钥，网页版已被反爬封死）。配置的线路失败会自动换另一条，全都失败就按原文朗读。
+- 新增「翻译设置」界面：高级设置 → 翻译设置...（开关 / 目标语言 / 线路 / 百度 appid 与密钥）。
+- 新增 Minecraft **26.3** 版本线（第五个 jar：`mcvoice-<v>+26.3.jar`）。
+- 删除英文界面上那句"只打算做中文 UI"的灰字彩蛋（另一条说明保留）。
+- 26.x、26.3、1.21.11、1.21.8、1.21.1 五个版本同步更新到 0.3.0。
 
 ### 0.2.9
 
@@ -318,16 +327,17 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-26.0.2"
 E:\gradle-9.6.1\bin\gradle.bat build --offline --no-daemon --no-watch-fs --no-parallel
 ```
 
-当前 0.2.7 实际产物为：
+当前 0.3.0 实际产物为：
 
 ```text
-mc26/build/libs/mcvoice-0.2.7+26.x.jar
-mc12111/build/libs/mcvoice-0.2.7+1.21.11.jar
-mc1218/build/libs/mcvoice-0.2.7+1.21.8.jar
-mc1211/build/libs/mcvoice-0.2.7+1.21.1.jar
+mc26/build/libs/mcvoice-0.3.0+26.x.jar
+mc263/build/libs/mcvoice-0.3.0+26.3.jar
+mc12111/build/libs/mcvoice-0.3.0+1.21.11.jar
+mc1218/build/libs/mcvoice-0.3.0+1.21.8.jar
+mc1211/build/libs/mcvoice-0.3.0+1.21.1.jar
 ```
 
-`mcvoice-0.2.7+26.x.jar` 覆盖 26.1、26.1.1、26.1.2 和 26.2；`1.21.11`、`1.21.8`、`1.21.1` 各自独立。
+`mcvoice-0.3.0+26.x.jar` 覆盖 26.1、26.1.1、26.1.2 和 26.2；`26.3`、`1.21.11`、`1.21.8`、`1.21.1` 各自独立。
 
 ## 实例目录
 

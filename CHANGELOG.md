@@ -1,5 +1,25 @@
 # MCvoice 更新说明 / Changelog
 
+## 0.3.0
+
+English:
+
+- Added: translation before speaking. With it enabled, every line is translated into the chosen target language before it is synthesised, so other players hear the language they understand. 13 target languages (English by default), source language detected by the service, and the text you typed into chat is never modified.
+- Translation routes: Microsoft Bing (free, no key - the mod reads the public translator page the same way the free TTS route works) and Baidu (official API: fill in your own appid and secret). Baidu's web endpoint is blocked by anti-bot (errno 1022 in testing), so it is not scraped. If the configured route fails, the other one is tried automatically; if every route fails the original text is spoken, so a network hiccup never swallows a line.
+- Added a Translation screen (Advanced settings -> Translation...): on/off, target language, route, Baidu appid/secret, plus a short note on how the routes behave.
+- Added Minecraft 26.3 support: a fifth jar (mcvoice-<v>+26.3.jar). 26.3 renamed `InputConstants.Type.KEYSYM` to `KEYBOARD`, which the 26.3 source copy follows; 26.3 also ships Fabric loader 0.20.1, Fabric API 0.169.0+26.3, Mod Menu 21.0.2 and Simple Voice Chat 2.6.27+26.3.
+- Removed: the English-only grey joke line on the config screen ("Actually I only ever meant to make a Chinese UI ... >:("). The other grey note (interfaces are open for people with their own models) is kept.
+- All five builds (26.x, 26.3, 1.21.11, 1.21.8, 1.21.1) are updated to 0.3.0.
+
+中文：
+
+- 新增：**朗读前翻译**。打开后，每句话先翻成目标语言再合成，让服务器里的人听到他听得懂的语言。13 种目标语言（默认英语），源语言由服务自动检测；你打进聊天框的文字本身不会被改。
+- 翻译线路：微软 Bing（免费、无需 key，做法和免费 TTS 一样是读网页版 token）+ 百度（官方 API，自己填 appid 与密钥）。百度网页接口已被反爬封死（实测 errno 1022），所以不爬它。配置的线路失败会自动尝试另一条；全都失败就按原文朗读，网络抖动不会把话吞掉。
+- 新增「翻译设置」界面（高级设置 → 翻译设置...）：开关、目标语言、线路、百度 appid / 密钥，以及一段线路说明。
+- 新增 Minecraft **26.3** 支持（第五个 jar）。26.3 把 `InputConstants.Type.KEYSYM` 改名成了 `KEYBOARD`，26.3 那份源码已跟随；26.3 需要 Fabric loader 0.20.1、Fabric API 0.169.0+26.3、Mod Menu 21.0.2、Simple Voice Chat 2.6.27+26.3。
+- 删除：英文配置界面那句"我本来只想做中文 UI…… >:("的灰字彩蛋；另一条说明（有自己模型的人接口留足了）保留。
+- 五个构建（26.x、26.3、1.21.11、1.21.8、1.21.1）同步更新到 0.3.0。
+
 ## 0.2.9
 
 English:

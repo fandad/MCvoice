@@ -4,6 +4,7 @@ import com.mcvoice.ttvoice.McVoiceConstants;
 import com.mcvoice.ttvoice.ModConfig;
 import com.mcvoice.ttvoice.VoiceChatBridge;
 import com.mcvoice.ttvoice.plasmo.PlasmoVoiceBridge;
+import com.mcvoice.ttvoice.translate.TranslationService;
 
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioSystem;
@@ -85,7 +86,9 @@ public final class TtsManager {
     private static void speakTask(long runId, String text) {
         try {
             ensureEngine();
-            List<String> parts = splitText(text);
+            // 0.3.0：朗读前翻译。未启用、无需翻译或所有线路都失败时原样返回原文。
+            String spokenText = TranslationService.forSpeech(text);
+            List<String> parts = splitText(spokenText);
             for (String part : parts) {
                 if (RUN_ID.get() != runId) {
                     return;

@@ -124,17 +124,26 @@ public class AdvancedConfigScreen extends Screen {
         audioOutputButton.setTooltip(Tooltip.create(Component.translatable("config.mcvoice.audioout.tooltip")));
         addRenderableWidget(audioOutputButton);
 
+        Button translateButton = Button.builder(
+                Component.translatable("config.mcvoice.translate.open"),
+                button -> ScreenUtil.setScreen(new TranslateScreen(this)))
+            .pos(x, y + 48)
+            .size(buttonWidth, 20)
+            .build();
+        translateButton.setTooltip(Tooltip.create(Component.translatable("config.mcvoice.translate.tooltip")));
+        addRenderableWidget(translateButton);
+
         MultiLineTextWidget explanation = new MultiLineTextWidget(
             Component.translatable("config.mcvoice.external.command.explain"), font);
         explanation.setX(x);
-        explanation.setY(y + 48);
+        explanation.setY(y + 72);
         explanation.setMaxWidth(buttonWidth);
         explanation.setMaxRows(4);
         explanation.setCentered(false);
         addRenderableWidget(explanation);
 
         int availableHeight = Math.max(80, height - 66);
-        maxScrollY = Math.max(0, (y + 134) - availableHeight);
+        maxScrollY = Math.max(0, (y + 158) - availableHeight);
         int oldScroll = scrollY;
         scrollY = Math.max(0, Math.min(scrollY, maxScrollY));
         if (scrollY != oldScroll) {

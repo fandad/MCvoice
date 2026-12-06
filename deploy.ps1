@@ -142,6 +142,12 @@ $artifacts = @(
         Category = "1.21.1"
         PvJar = "plasmovoice-fabric-1.21.1-2.1.16.jar"
         DeployMods = $false
+    },
+    @{
+        Source = Join-Path $projectRoot "mc263\build\libs\mcvoice-$modVersion+26.3.jar"
+        Pattern = "26.3"
+        Category = "26.3"
+        PvJar = "plasmovoice-fabric-26.3-2.2.0-beta.4.jar"
     }
 )
 

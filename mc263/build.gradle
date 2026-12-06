@@ -1,0 +1,105 @@
+plugins {
+    id "net.fabricmc.fabric-loom" version "1.17.20"
+}
+
+def minecraftVersion = "26.3"
+def versionLabel = "26.3"
+def javaVersion = 26
+def releaseVersion = 25
+
+version = "${rootProject.mod_version}+${versionLabel}"
+group = rootProject.maven_group
+
+base {
+    archivesName = rootProject.archives_base_name
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        url = uri("https://api.modrinth.com/maven")
+    }
+    maven {
+        url = uri("https://jitpack.io")
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraftVersion}"
+    // 26.3 需要比根项目更新的 loader（0.20.1，实测 Fabric meta 对 26.3 给出的版本）
+    implementation "net.fabricmc:fabric-loader:0.20.1"
+    compileOnly files(
+        rootProject.file("libs/26.3/plasmovoice-fabric-26.3-2.2.0-beta.4.jar")
+    )
+    // Loom 1.17.20 没能把 26.3 版本 JSON 里的 LWJGL 带上编译类路径（实测只缺 GLFW），
+    // 这里显式补上编译期依赖；运行期由 Minecraft 自己提供同一套 LWJGL（3.4.3）。
+    compileOnly "org.lwjgl:lwjgl:3.4.3"
+    compileOnly "org.lwjgl:lwjgl-glfw:3.4.3"
+    implementation fileTree(rootProject.file("libs/26.3/fabric-api")) {
+        include("*.jar")
+    }
+    implementation files(
+        rootProject.file("libs/26.3/voicechat-fabric-2.6.27+26.3.jar"),
+        rootProject.file("libs/26.3/modmenu-21.0.2.jar")
+    )
+    implementation files(
+        rootProject.file("libs/piper-jni-1.4.2.jar"),
+        rootProject.file("libs/jlayer-1.0.1.4.jar")
+    )
+    implementation("net.java.dev.jna:jna-platform:5.18.1")
+    implementation("com.github.k2-fsa.sherpa-onnx:sherpa-onnx-jvm:v1.13.5")
+    implementation("com.github.k2-fsa.sherpa-onnx:sherpa-onnx-native-lib-win-x64:v1.13.5")
+    implementation("org.apache.commons:commons-compress:1.27.1")
+    implementation("org.tukaani:xz:1.10")
+    include("net.java.dev.jna:jna-platform:5.18.1")
+    include("net.java.dev.jna:jna:5.18.1")
+    include("com.github.k2-fsa.sherpa-onnx:sherpa-onnx-jvm:v1.13.5")
+    include("com.github.k2-fsa.sherpa-onnx:sherpa-onnx-native-lib-win-x64:v1.13.5")
+    include("org.apache.commons:commons-compress:1.27.1")
+    include("org.tukaani:xz:1.10")
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(javaVersion)
+    }
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = releaseVersion
+    options.encoding = "UTF-8"
+}
+
+sourceSets {
+    main {
+        java {
+            srcDir rootProject.file("common/src/main/java")
+        }
+        resources {
+            srcDir rootProject.file("common/src/main/resources")
+        }
+    }
+}
+
+processResources {
+    filteringCharset = "UTF-8"
+    inputs.property("version", project.version)
+    filesMatching("fabric.mod.json") {
+        expand("version": project.version)
+    }
+}
+
+tasks.named("jar") {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from(zipTree(rootProject.file("libs/piper-jni-1.4.2.jar"))) {
+        exclude("META-INF/MANIFEST.MF")
+        exclude("META-INF/*.SF")
+        exclude("META-INF/*.RSA")
+        exclude("META-INF/*.DSA")
+    }
+    from(zipTree(rootProject.file("libs/jlayer-1.0.1.4.jar"))) {
+        exclude("META-INF/MANIFEST.MF")
+        exclude("META-INF/maven/**")
+    }
+}

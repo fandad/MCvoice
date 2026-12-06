@@ -34,6 +34,16 @@ public final class ModConfig {
         public String audioOutDevice = "";
         /** 发往该设备的音量，0~2（与游戏内音量独立）。 */
         public float audioOutVolume = 1.0f;
+
+        /** 朗读前是否先翻译（0.3.0）。默认关闭，开了才会走网络。 */
+        public boolean translateEnabled = false;
+        /** 翻译目标语言（见 TranslateLang：en/ja/ko/…），默认英语。 */
+        public String translateTarget = "en";
+        /** 翻译线路："bing" = 免费（无需 key），"baidu" = 官方 API（需填 appid + 密钥）。 */
+        public String translateProvider = "bing";
+        /** 百度翻译开放平台的 appid / 密钥；只在本地配置里，不进日志。 */
+        public String baiduAppId = "";
+        public String baiduKey = "";
     }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();

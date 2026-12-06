@@ -191,7 +191,7 @@ public class ConfigScreen extends Screen {
         noteX = x;
         noteTexts.clear();
         noteYs.clear();
-        for (String noteKey : new String[]{"config.mcvoice.en_only_note", "config.mcvoice.ext_note"}) {
+        for (String noteKey : new String[]{"config.mcvoice.ext_note"}) {
             String noteText = Component.translatable(noteKey).getString();
             if (noteText.isEmpty()) {
                 continue;
