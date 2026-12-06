@@ -34,7 +34,7 @@ public class AdvancedConfigScreen extends Screen {
             Component.translatable("config.mcvoice.advanced"), font));
 
         AbstractSliderButton volumeSlider = new AbstractSliderButton(
-            x, y, buttonWidth, 20,
+            x, y, buttonWidth, 30,
             Component.translatable("config.mcvoice.volume.label", Math.round(ModConfig.get().volume * 100)),
             Math.max(0.0, Math.min(1.0, ModConfig.get().volume / 2.0))
         ) {
@@ -51,7 +51,7 @@ public class AdvancedConfigScreen extends Screen {
         };
         volumeSlider.setTooltip(Tooltip.create(Component.translatable("config.mcvoice.volume.tooltip")));
         addRenderableWidget(volumeSlider);
-        y += 24;
+        y += 34;
 
         AbstractSliderButton distanceSlider = new AbstractSliderButton(
             x, y, buttonWidth, 20,
