@@ -4,10 +4,16 @@ MC语音是面向 Minecraft Fabric 的文字转语音模组，当前提供 26.x�
 
 本模组基于 FlooferLand 的 Text to Voice 修改，原项目为 [FlooferLand/ttvoice-mod](https://github.com/FlooferLand/ttvoice-mod)，版权归 FlooferLand 所有。本模组遵循 GPLv3 许可证。
 
+## AI 使用说明 / AI usage
+
+**中文**：本项目在 FlooferLand 的 Text to Voice 基础上做了大量改造。**改造阶段的部分代码与文档/更新说明使用了 AI 助手协助**，作者负责需求、审核与验收；产品设计、功能取舍、全部版本的**游戏内实测与验收**、项目图标与试听素材均由作者本人完成。运行时不依赖生成式 AI：内置语音合成为本地 ONNX 模型（Piper / sherpa-onnx / Kokoro）与 Windows SAPI；"朗读前翻译"是可选的机器翻译服务调用（微软 Bing / 百度），默认关闭。详见 [AI_USAGE.md](AI_USAGE.md)。
+
+**English**: This project is a heavily modified derivative of FlooferLand's Text to Voice. **Parts of the code added during the port, and the documentation/changelogs, were written with AI assistance**; the author defined the requirements and reviewed/accepted the work. Product design, feature decisions, all in-game testing and acceptance, the project icon and the voice samples were made by the author. Runtime does not depend on generative AI: speech synthesis uses local ONNX models (Piper / sherpa-onnx / Kokoro) and Windows SAPI; the optional "translate before speaking" feature calls machine-translation services (Microsoft Bing / Baidu) and is disabled by default. See [AI_USAGE.md](AI_USAGE.md).
+
 ## 当前功能
 
 - Windows x64 打包，macOS/Linux 会显示不支持提示
-- 中英双语界面：配置、说话界面、聊天栏指令与全部悬浮注释都是双语的；英文界面下方有两行小灰字（一行说明界面本来只打算做中文，一行说明想用自己的模型或办法的人有充足的接口与内置引擎可用）
+- 中英双语界面：配置、说话界面、聊天栏指令与全部悬浮注释都是双语的；英文界面下方有一行小灰字（说明想用自己的模型或办法的人有充足的接口与内置引擎可用）
 - 自动朗读开关：聊天框发送的文字可直接说出来，可用 B 键或 `/mcvoice auto` 快速切换
 - 说话界面历史记录可点击再次朗读，默认停在最新一条，右侧带滚动条
 - 滞留模式（默认关闭）：退出说话界面不丢草稿，发送后界面照常关闭
