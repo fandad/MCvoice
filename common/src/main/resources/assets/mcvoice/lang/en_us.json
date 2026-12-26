@@ -252,5 +252,8 @@
   "config.mcvoice.translate.lang.th": "Thai",
   "config.mcvoice.translate.lang.vi": "Vietnamese",
   "config.mcvoice.translate.lang.zhtw": "Chinese (Traditional)",
-  "config.mcvoice.translate.voice.hint": "Note: languages other than English need a matching voice model. The built-in Chinese models usually read only Chinese/English, so Japanese/Korean and others may be silent or mispronounced. If you do not have such a model, use an external TTS service (e.g. Edge) with a voice for that language."
+  "config.mcvoice.translate.voice.hint": "Note: languages other than English need a matching voice model. The built-in Chinese models usually read only Chinese/English, so Japanese/Korean and others may be silent or mispronounced. If you do not have such a model, use an external TTS service (e.g. Edge) with a voice for that language.",
+  "voice.mcvoice.sapi.zh": "System voice · Chinese (no download needed) · %s",
+  "voice.mcvoice.sapi.en": "System voice · English (no download needed) · %s",
+  "voice.mcvoice.sapi.other": "System voice (no download needed) · %s"
 }

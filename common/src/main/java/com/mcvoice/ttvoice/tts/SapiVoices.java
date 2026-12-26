@@ -8,19 +8,20 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 /**
  * Windows 系统声线（SAPI）。
  *
- * <p>0.2.8.1 起只列出**能读中文**的系统声线：以前把英文声线（例如
- * {@code Microsoft Zira Desktop - English (United States)}）也列进声线选择界面，
- * 选中后读中文只会得到一段近乎静音的音频（实测 5 个采样、峰值 0），
- * 用户看到的就是"有个声线选了没用"。
+ * <p>0.2.9 曾只列"能读中文"的系统声线（为了避开"选英文声线读中文没声音"的困惑），
+ * 但那会把 {@code Microsoft Zira Desktop - English (United States)} 这类声线整个藏掉；
+ * 0.3.0 加入朗读前翻译后，英文声线是有用的，所以 0.3.1 起**恢复列出全部系统声线**，
+ * 并把语言显示在名字里（中文 / 英文 / 其它），由用户自己按目标语言选。
  *
- * <p>判定用的是 SAPI 的 {@code Language} 属性（LCID 十六进制），
- * 主语言 id 为 {@code 0x04} 即中文（含 0x0804 简中 / 0x0404 繁中 / 0x0C04 粤语 等）。
- * 属性读不到时退回英文判断，再不行就保留 —— 宁可多列一条，也不要把能用的藏起来。
+ * <p>语言来自 SAPI 的 {@code Language} 属性（LCID 十六进制）：主语言 {@code 0x04} = 中文、
+ * {@code 0x09} = 英文；读不到时退回描述里的关键字，再判断不了就按"其它"显示。
  */
 public final class SapiVoices {
     private static final String LIST_SCRIPT =
@@ -31,14 +32,15 @@ public final class SapiVoices {
         + "$lang + '|' + $_.GetDescription() }";
     private static final long CACHE_NANOS = TimeUnit.SECONDS.toNanos(60);
     private static final Object LOCK = new Object();
-    /** SAPI 主语言 id：中文（LANG_CHINESE）。 */
-    private static final int LANG_CHINESE = 0x04;
+    /** 描述 → 语言标签（zh / en / other；空串表示判断不出来）。 */
+    private static final Map<String, String> LANGUAGE_BY_NAME = new ConcurrentHashMap<>();
     private static volatile List<String> cached = List.of();
     private static volatile long cachedAt;
 
     private SapiVoices() {
     }
 
+    /** 全部系统声线的描述（顺序与系统返回一致）。 */
     public static List<String> list() {
         if (!isWindows()) {
             return List.of();
@@ -59,6 +61,16 @@ public final class SapiVoices {
             cachedAt = now;
             return loaded;
         }
+    }
+
+    /** 这条声线的语言标签：{@code zh} / {@code en} / {@code other}；判断不出来返回空串。 */
+    public static String languageOf(String description) {
+        if (description == null) {
+            return "";
+        }
+        // list() 还没跑过时先触发一次加载，保证标签与列表一致。
+        list();
+        return LANGUAGE_BY_NAME.getOrDefault(description, "");
     }
 
     private static List<String> load() {
@@ -86,12 +98,8 @@ public final class SapiVoices {
                     if (description.isBlank()) {
                         continue;
                     }
-                    if (!isChineseCapable(language, description)) {
-                        McVoiceConstants.LOGGER.debug(
-                            "跳过非中文的系统声线 {}（Language={}）", description, language);
-                        continue;
-                    }
                     voices.add(description);
+                    LANGUAGE_BY_NAME.put(description, languageTag(language, description));
                 }
             }
             if (!process.waitFor(15, TimeUnit.SECONDS)) {
@@ -104,28 +112,34 @@ public final class SapiVoices {
     }
 
     /**
-     * 这条系统声线能不能读中文。
-     * 先用 LCID 判定；读不到/Language 为空时按描述兜底；都无法判断时保留。
+     * LCID → 语言标签。主语言 id 位于低 10 位：0x04 中文、0x09 英文，其余归为 other；
+     * 属性缺失时按描述兜底，都判断不出来返回空串。
      */
-    static boolean isChineseCapable(String language, String description) {
+    static String languageTag(String language, String description) {
         String lang = language == null ? "" : language.trim().toLowerCase(Locale.ROOT);
         if (!lang.isEmpty()) {
             String hex = lang.startsWith("0x") ? lang.substring(2) : lang;
             try {
-                int lcid = Integer.parseInt(hex, 16);
-                return (lcid & 0x3FF) == LANG_CHINESE;
+                int primary = Integer.parseInt(hex, 16) & 0x3FF;
+                if (primary == 0x04) {
+                    return "zh";
+                }
+                if (primary == 0x09) {
+                    return "en";
+                }
+                return "other";
             } catch (NumberFormatException ignored) {
-                // 不是十六进制（少数驱动会给别的格式）→ 判断不了就保留
-                return true;
+                // 少数驱动会给非十六进制值 → 落到描述判断
             }
         }
-        // Language 属性为空：只有描述明确写了英文才剔除，其余一律保留。
         String text = description == null ? "" : description.toLowerCase(Locale.ROOT);
-        return !looksEnglish(text);
-    }
-
-    private static boolean looksEnglish(String text) {
-        return text.contains("english") || text.contains("united states") || text.contains("united kingdom");
+        if (text.contains("chinese") || text.contains("中文") || text.contains("普通话") || text.contains("粤语")) {
+            return "zh";
+        }
+        if (text.contains("english") || text.contains("united states") || text.contains("united kingdom")) {
+            return "en";
+        }
+        return "";
     }
 
     private static boolean isWindows() {

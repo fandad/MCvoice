@@ -252,5 +252,8 @@
   "config.mcvoice.translate.lang.th": "泰语",
   "config.mcvoice.translate.lang.vi": "越南语",
   "config.mcvoice.translate.lang.zhtw": "繁体中文",
-  "config.mcvoice.translate.voice.hint": "注意：除英语外，其他目标语言需要对应的语音模型。内置中文模型通常只能读中文/英文，选日语/韩语等可能没有声音或读错。没有对应模型时，建议改用外部 TTS（Edge 等）并选该语言的声线。"
+  "config.mcvoice.translate.voice.hint": "注意：除英语外，其他目标语言需要对应的语音模型。内置中文模型通常只能读中文/英文，选日语/韩语等可能没有声音或读错。没有对应模型时，建议改用外部 TTS（Edge 等）并选该语言的声线。",
+  "voice.mcvoice.sapi.zh": "系统声线 · 中文（无需下载）· %s",
+  "voice.mcvoice.sapi.en": "系统声线 · 英文（无需下载）· %s",
+  "voice.mcvoice.sapi.other": "系统声线（无需下载）· %s"
 }

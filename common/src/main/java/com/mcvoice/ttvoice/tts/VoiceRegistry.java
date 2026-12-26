@@ -330,7 +330,10 @@ public final class VoiceRegistry {
             return null;
         }
         if (voiceId.startsWith("sapi:")) {
-            return new VoiceLabel("sapi", voiceId.substring("sapi:".length()));
+            // 0.3.1：系统声线恢复全量列出，名字里带语言（中文 / 英文 / 其它），免得选了不知道是哪国语。
+            String sapiName = voiceId.substring("sapi:".length());
+            String sapiLang = SapiVoices.languageOf(sapiName);
+            return new VoiceLabel(sapiLang.isEmpty() ? "sapi" : "sapi." + sapiLang, sapiName);
         }
         if (voiceId.startsWith("kokoro:")) {
             int last = voiceId.lastIndexOf(':');

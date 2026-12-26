@@ -2,6 +2,8 @@
 
 MC语音是面向 Minecraft Fabric 的文字转语音模组，当前提供 26.x、26.3、1.21.11、1.21.8、1.21.1 五个 jar。输入文字后，本地生成中文语音，并通过 Simple Voice Chat 或 Plasmo Voice 发给服务器里其他安装了对应语音模组的玩家。
 
+> **1.21.8 版本线在 0.3.1 截止（2026-12-26）**：`mcvoice-0.3.1+1.21.8.jar` 是最后一份 1.21.8 构建；之后的新版本不再更新或发布 1.21.8，只提供 26.x、26.3、1.21.11、1.21.1。
+
 本模组基于 FlooferLand 的 Text to Voice 修改，原项目为 [FlooferLand/ttvoice-mod](https://github.com/FlooferLand/ttvoice-mod)，版权归 FlooferLand 所有。本模组遵循 GPLv3 许可证。
 
 ## AI 使用说明 / AI usage
@@ -93,7 +95,7 @@ mcvoice/models/sherpa/<模型名>/
 
 当前一键下载包含：MeloTTS 中英女声、寒冰、伊拉、繁辰 WNJ、小爱风格、超文、小雅、**小美（粤语）**、**Matcha Baker**、**Kokoro 多语言**。超文和小雅来自 `phoneme_type=pinyin` 的 Piper 模型，但以 Sherpa-onnx 打包格式提供，不需要单独安装 g2pW 运行时。
 
-小美（粤语）约 108MB、Matcha Baker 约 72MB、Kokoro 约 126MB，均来自 sherpa-onnx 官方模型库，下载不需要账号或登录。模型自带 `rule.fst` 时会自动加载，用于改善数字和日期的朗读。
+小美（粤语）约 108MB、Matcha Baker 约 72MB、Kokoro 约 126MB，均来自 sherpa-onnx 官方模型库，下载不需要账号或登录。模型自带的规则文件会自动加载，用于改善数字和日期的朗读：普通模型是 `rule.fst`（或 `phone.fst` / `date.fst` / `number.fst`），Kokoro 是 `phone-zh.fst` / `date-zh.fst` / `number-zh.fst`。
 
 寒冰、伊拉、小爱风格、Kokoro 都是单模型多说话人：模组会把选定的说话人展开成多条声线（可在声线选择界面分别选择），因此只需下载一次。
 
@@ -161,6 +163,13 @@ https://api.openai.com/v1/audio/speech
 说话时模组需要在内存中缓存当前语音；使用较大本地模型或在服务器里频繁说话时，如果遇到内存不足，建议在启动器中调高游戏分配内存，并可安装匹配游戏版本的内存优化类模组（例如 FerriteCore 等）。这只是建议提示，不是模组前置依赖。
 
 ## 版本历史
+
+### 0.3.1
+
+- 修复：0.2.9 起系统声线被过滤成"只留中文"，英文系统声线（如 Microsoft Zira）从列表消失；现在恢复列出全部系统声线，并在名字里标出语言（中文 / 英文），方便配合朗读前翻译使用。
+- 修复：Kokoro 的数字、日期规范化没生效——模型自带 `phone-zh.fst` / `date-zh.fst` / `number-zh.fst`，引擎原来只找不带语言后缀的文件。现在这些文件会被加载，Kokoro 读数字和日期会经过规范化。
+- 26.x、26.3、1.21.11、1.21.8、1.21.1 五个版本同步更新到 0.3.1。
+- **1.21.8 在本版截止**：这是最后一份 1.21.8 构建，后续版本不再更新或发布 1.21.8。
 
 ### 0.3.0
 
@@ -333,17 +342,17 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-26.0.2"
 E:\gradle-9.6.1\bin\gradle.bat build --offline --no-daemon --no-watch-fs --no-parallel
 ```
 
-当前 0.3.0 实际产物为：
+当前 0.3.1 实际产物为：
 
 ```text
-mc26/build/libs/mcvoice-0.3.0+26.x.jar
-mc263/build/libs/mcvoice-0.3.0+26.3.jar
-mc12111/build/libs/mcvoice-0.3.0+1.21.11.jar
-mc1218/build/libs/mcvoice-0.3.0+1.21.8.jar
-mc1211/build/libs/mcvoice-0.3.0+1.21.1.jar
+mc26/build/libs/mcvoice-0.3.1+26.x.jar
+mc263/build/libs/mcvoice-0.3.1+26.3.jar
+mc12111/build/libs/mcvoice-0.3.1+1.21.11.jar
+mc1218/build/libs/mcvoice-0.3.1+1.21.8.jar
+mc1211/build/libs/mcvoice-0.3.1+1.21.1.jar
 ```
 
-`mcvoice-0.3.0+26.x.jar` 覆盖 26.1、26.1.1、26.1.2 和 26.2；`26.3`、`1.21.11`、`1.21.8`、`1.21.1` 各自独立。
+`mcvoice-0.3.1+26.x.jar` 覆盖 26.1、26.1.1、26.1.2 和 26.2；`26.3`、`1.21.11`、`1.21.8`、`1.21.1` 各自独立。
 
 ## 实例目录
 

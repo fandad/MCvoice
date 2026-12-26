@@ -138,7 +138,11 @@ public final class SherpaEngine implements TtsEngine {
             return "";
         }
         StringBuilder paths = new StringBuilder();
-        for (String name : new String[]{"phone.fst", "date.fst", "number.fst", "rule.fst"}) {
+        // Kokoro 多语言包随附的是带语言后缀的 FST（phone-zh.fst / date-zh.fst / number-zh.fst），
+        // 只找通用名会让它一个都加载不到，数字和日期就被当成非中文交给 espeak 而读不出。
+        for (String name : new String[]{
+                "phone.fst", "date.fst", "number.fst", "rule.fst",
+                "phone-zh.fst", "date-zh.fst", "number-zh.fst"}) {
             Path candidate = dir.resolve(name);
             if (!Files.isRegularFile(candidate)) {
                 continue;

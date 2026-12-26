@@ -1,5 +1,21 @@
 # MCvoice 更新说明 / Changelog
 
+## 0.3.1
+
+English:
+
+- Fixed: Windows system voices other than Chinese were hidden from the voice picker since 0.2.9. That filter was added to avoid "picking an English voice and getting silence for Chinese text", but it also removed useful voices such as Microsoft Zira. English system voices are listed again (0.3.0's translate-before-speaking makes them useful), and each system voice now shows its language in the name: "System voice · English (no download needed) · Microsoft Zira Desktop ...". Voices whose language cannot be determined are still listed under the generic label.
+- Fixed: Kokoro's number and date normalization was never loaded. The Kokoro model ships `phone-zh.fst`, `date-zh.fst` and `number-zh.fst`, but the engine only looked for unsuffixed names (`phone.fst`, `date.fst`, `number.fst`, `rule.fst`). The language-suffixed rule files are now picked up too, so Kokoro reads digits and dates through its text-normalization rules instead of passing them to espeak as non-Chinese text. Other Sherpa voices keep their existing rule files.
+- All five builds (26.x, 26.3, 1.21.11, 1.21.8, 1.21.1) are updated to 0.3.1.
+- End of the line: **1.21.8 stops at 0.3.1**. This is the final 1.21.8 build; later versions will not update or publish 1.21.8.
+
+中文：
+
+- 修复：0.2.9 起 Windows 系统声线被过滤成"只留中文"，导致 Microsoft Zira 这类英文系统声线从列表里消失（当时是为了避免"选了英文声线、读中文却没声音"）。0.3.0 加入朗读前翻译后英文声线有用了，现在恢复列出全部系统声线，并在名字里标出语言："系统声线 · 英文（无需下载）· Microsoft Zira Desktop …"；判断不出语言的仍按通用标签列出。
+- 修复：Kokoro 的数字、日期规范化从未真正生效。Kokoro 模型自带的是 `phone-zh.fst`、`date-zh.fst`、`number-zh.fst`，引擎却只找不带语言后缀的 `phone.fst`、`date.fst`、`number.fst`、`rule.fst`，所以一个都加载不到，数字和日期被当成非中文交给 espeak。现在这些带语言后缀的规则文件也会加载，Kokoro 的数字和日期会先经过规范化再朗读；其它 Sherpa 声线原有的规则文件保持不变。
+- 五个构建（26.x、26.3、1.21.11、1.21.8、1.21.1）同步更新到 0.3.1。
+- **1.21.8 在本版截止**：这是最后一份 1.21.8 构建，后续版本不再更新或发布 1.21.8。
+
 ## 0.3.0
 
 English:
